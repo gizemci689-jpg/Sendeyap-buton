@@ -1,0 +1,51 @@
+name: SoftTap APK Derleyici
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: ZIP dosyasini ac
+        run: |
+          for z in *.zip; do
+            if [ -f "$z" ]; then
+              echo "Aciliyor: $z"
+              unzip -o "$z"
+            fi
+          done
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Gradle 8.10.2 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: APK derle
+        run: |
+          SETTINGS_FILE=$(find . -maxdepth 4 -name "settings.gradle.kts" | head -n 1)
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "HATA: settings.gradle.kts bulunamadi!"
+            ls -la
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+          echo "Proje klasoru: $PROJECT_DIR"
+          cd "$PROJECT_DIR" && gradle assembleDebug --no-daemon
+
+      - name: APK dosyasini yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoftTapSounds-Final-APK
+          path: "**/build/outputs/apk/debug/app-debug.apk"
